@@ -1,3 +1,19 @@
+mintbackup (2.4.9) adrien; urgency=medium
+
+  [ Michael Webster ]
+  * mintbackup.py: Add GLib.set_prgname()
+  * mintbackup.py: Always work with an up-to-date cache for backups
+
+ -- Clement Lefebvre <root@linuxmint.com>  Mon, 07 Dec 2026 14:34:34 +0000
+
+mintbackup (2.4.8) adrien; urgency=medium
+
+  [ Michael Webster ]
+  * .github/workflows: Add generate-test-packages trigger.
+  * Run generate_desktop_files
+
+ -- Clement Lefebvre <root@linuxmint.com>  Wed, 25 Nov 2026 10:31:37 +0000
+
 mintbackup (2.4.7) zena; urgency=medium
 
   [ Clement Lefebvre ]
