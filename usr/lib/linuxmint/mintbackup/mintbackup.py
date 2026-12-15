@@ -99,26 +99,27 @@ class MintBackup:
         column = Gtk.TreeViewColumn("", renderer)
         column.add_attribute(renderer, "text", 0)
         treeview.append_column(column)
-        self.excludes_model = Gtk.ListStore(str, GdkPixbuf.Pixbuf, str)
+        # Include and exclude rows store the label, icon, full path and wildcard flag.
+        self.excludes_model = Gtk.ListStore(str, GdkPixbuf.Pixbuf, str, bool)
         self.excludes_model.set_sort_column_id(0, Gtk.SortType.ASCENDING)
         treeview.set_model(self.excludes_model)
         excluded_paths = []
-        self.excludes_model.append([BACKUP_DIR[len(self.home_directory) + 1:], self.dir_icon, BACKUP_DIR])
+        self.excludes_model.append([BACKUP_DIR[len(self.home_directory) + 1:], self.dir_icon, BACKUP_DIR, False])
         excluded_paths.append(BACKUP_DIR)
         for item in self.settings.get_strv("excluded-paths"):
             is_wildcard = item.startswith("wc:")
             if is_wildcard:
                 item = item[3:]
                 item = os.path.expanduser(item)
-                self.excludes_model.append([f"{_("Wildcard")}: {item[len(self.home_directory) + 1:]}", self.dir_icon, item])
+                self.excludes_model.append([f"{_('Wildcard')}: {item[len(self.home_directory) + 1:]}", self.dir_icon, item, True])
                 continue
             item = os.path.expanduser(item)
-            if os.path.exists(item) and item not in excluded_paths and not is_wildcard:
+            if os.path.exists(item) and item not in excluded_paths:
                 excluded_paths.append(item)
                 if os.path.isdir(item):
-                    self.excludes_model.append([item[len(self.home_directory) + 1:], self.dir_icon, item])
+                    self.excludes_model.append([item[len(self.home_directory) + 1:], self.dir_icon, item, False])
                 else:
-                    self.excludes_model.append([item[len(self.home_directory) + 1:], self.file_icon, item])
+                    self.excludes_model.append([item[len(self.home_directory) + 1:], self.file_icon, item, False])
 
         wildcard_window = self.builder.get_object("wildcard_filter")
         self.builder.get_object("button_add_file").connect("clicked", self.add_item_to_treeview, treeview, self.file_icon, Gtk.FileChooserAction.OPEN, False)
@@ -159,7 +160,7 @@ class MintBackup:
         column = Gtk.TreeViewColumn('', renderer)
         column.add_attribute(renderer, "text", 0)
         treeview.append_column(column)
-        self.includes_model = Gtk.ListStore(str, GdkPixbuf.Pixbuf, str)
+        self.includes_model = Gtk.ListStore(str, GdkPixbuf.Pixbuf, str, bool)
         self.includes_model.set_sort_column_id(0, Gtk.SortType.ASCENDING)
         treeview.set_model(self.includes_model)
         for item in self.settings.get_strv("included-hidden-paths"):
@@ -167,14 +168,14 @@ class MintBackup:
             if is_wildcard:
                 item = item[3:]
                 item = os.path.expanduser(item)
-                self.includes_model.append([f"{_("Wildcard")}: {item[len(self.home_directory) + 1:]}", self.dir_icon, item])
+                self.includes_model.append([f"{_('Wildcard')}: {item[len(self.home_directory) + 1:]}", self.dir_icon, item, True])
                 continue
-            os.path.expanduser(item)
-            if os.path.exists(item) or is_wildcard:
-                if os.path.isdir(item) or is_wildcard:
-                    self.includes_model.append([item[len(self.home_directory) + 1:], self.dir_icon, item])
+            item = os.path.expanduser(item)
+            if os.path.exists(item):
+                if os.path.isdir(item):
+                    self.includes_model.append([item[len(self.home_directory) + 1:], self.dir_icon, item, False])
                 else:
-                    self.includes_model.append([item[len(self.home_directory) + 1:], self.file_icon, item])
+                    self.includes_model.append([item[len(self.home_directory) + 1:], self.file_icon, item, False])
 
         self.builder.get_object("button_include_hidden_files").connect("clicked", self.add_item_to_treeview, treeview, self.file_icon, Gtk.FileChooserAction.OPEN, True)
         self.builder.get_object("button_include_hidden_dirs").connect("clicked", self.add_item_to_treeview, treeview, self.dir_icon, Gtk.FileChooserAction.SELECT_FOLDER, True)
@@ -292,10 +293,10 @@ class MintBackup:
                     found = False
                     model = treeview.get_model()
                     for row in model:
-                        if row[2] == filename:
+                        if not row[3] and row[2] == filename:
                             found = True
                     if not found:
-                        treeview.get_model().append([filename[len(self.home_directory) + 1:], icon, filename])
+                        treeview.get_model().append([filename[len(self.home_directory) + 1:], icon, filename, False])
                 else:
                     self.show_message(_("%s is not located in your home directory.") % filename)
         dialog.destroy()
@@ -304,7 +305,7 @@ class MintBackup:
         directory = self.home_directory
         model = treeview.get_model()
 
-        existing_paths = {row[2] for row in model}
+        existing_paths = {row[2] for row in model if not row[3]}
 
         new_items = []
         for item in os.listdir(directory):
@@ -312,9 +313,9 @@ class MintBackup:
                 full_path = os.path.join(directory, item)
                 if full_path not in existing_paths:
                     if os.path.isfile(full_path):
-                        new_items.append([item, self.file_icon, full_path])
+                        new_items.append([item, self.file_icon, full_path, False])
                     elif os.path.isdir(full_path):
-                        new_items.append([item, self.dir_icon, full_path])
+                        new_items.append([item, self.dir_icon, full_path, False])
 
         for item in new_items:
             model.append(item)
@@ -381,7 +382,7 @@ class MintBackup:
             self.excluded_files = []
             for row in self.excludes_model:
                 item = row[2]
-                if row[0].startswith(_("Wildcard")):
+                if row[3]:
                     wildcard, excluded_dirs, excluded_files = self.get_expanded_paths(item)
                     self.excluded_dirs.extend(excluded_dirs)
                     self.excluded_files.extend(excluded_files)
@@ -395,7 +396,7 @@ class MintBackup:
             for row in self.excludes_model:
                 path = row[2]
                 path = path.replace(self.home_directory, "~")
-                if row[0].startswith(_("Wildcard")):
+                if row[3]:
                     # insert prefix to separate from normal paths during gsettings load
                     excludes.append("wc:" + path)
                 else:
@@ -406,7 +407,7 @@ class MintBackup:
             self.included_files = []
             for row in self.includes_model:
                 item = row[2]
-                if row[0].startswith("Wildcard"):
+                if row[3]:
                     wildcard, included_dirs, included_files = self.get_expanded_paths(item)
                     self.included_dirs.extend(included_dirs)
                     self.included_files.extend(included_files)
@@ -420,7 +421,7 @@ class MintBackup:
             for row in self.includes_model:
                 path = row[2]
                 path = path.replace(self.home_directory, "~")
-                if row[0].startswith(_("Wildcard")):
+                if row[3]:
                     # insert prefix to separate from normal paths during gsettings load
                     includes.append("wc:" + path)
                 else:
@@ -625,9 +626,9 @@ class MintBackup:
 
             model = treeview.get_model()
 
-            existing_paths = {row[2] for row in model}
-            if entry not in existing_paths:
-                treeview.get_model().append([f"{_("Wildcard")}: {entry_path}", self.dir_icon, wildcard])
+            existing_paths = {row[2] for row in model if row[3]}
+            if wildcard not in existing_paths:
+                treeview.get_model().append([f"{_('Wildcard')}: {entry_path}", self.dir_icon, wildcard, True])
 
             window = self.builder.get_object("wildcard_filter")
             self.wildcard_window_hide(window, entry, widget)
