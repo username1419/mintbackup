@@ -530,7 +530,12 @@ class MintBackup:
                 parent_pattern += "/"
             pattern = structure[depth]
             for path in scan_directories:
-                entries = list(os.scandir(path))
+                try:
+                    entries = list(os.scandir(path))
+                except OSError as e:
+                    print(e)
+                    continue
+
                 # matches files in `path` with patterns of the same depth
                 filtered = fnmatch.filter(map(lambda entry: entry.name, entries), pattern)
                 # same as above, but matches all entries which starts with a matching sequence of the pattern
