@@ -558,7 +558,7 @@ class MintBackup:
         if path.startswith("~/"):
             path = path[2:]
             is_home = True
-        elif path.startswith(home_dir):
+        elif path.startswith(home_dir + '/'):
             path = path[len(home_dir) + 1:]
             is_home = True
 
