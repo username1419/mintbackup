@@ -521,7 +521,6 @@ class MintBackup:
         scan_directories = {home_dir}
         stored_directories = set()
         stored_files = set()
-        # completions = set()
         depth = 0
         # this loop builds the wildcard files upwards, selecting the next entries to scan from the previous iteration
         while depth < len(structure):
@@ -539,11 +538,8 @@ class MintBackup:
 
                 # matches files in `path` with patterns of the same depth
                 filtered: set[str] = set(fnmatch.filter(map(lambda entry: entry.name, entries), pattern))
-                # same as above, but matches all entries which starts with a matching sequence of the pattern
-                # filtered_completions = fnmatch.filter(map(lambda entry: entry.name, entries), pattern + "*" if pattern[-1] != "*" else pattern + "/*")
 
                 # insert file/pattern prefixes
-                # completions = [parent_pattern + entry.name for entry in entries if entry.is_dir() and entry.name in filtered_completions]
                 stored_directories |= {entry.path for entry in entries if entry.is_dir() and entry.name in filtered}
                 stored_files |= {entry.path for entry in entries if entry.is_file() and entry.name in filtered}
             scan_directories.clear()
@@ -551,8 +547,6 @@ class MintBackup:
             stored_directories.clear()
             depth += 1
 
-        # i tried i cant add autocompletion
-        # if anyone wants to attempt this, code to generate completions is commented out above
         wildcard = os.path.join(self.home_directory, wildcard)
 
         return wildcard, list(scan_directories), list(stored_files)
