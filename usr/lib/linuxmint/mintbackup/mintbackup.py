@@ -568,10 +568,13 @@ class MintBackup:
             path = path[len(home_dir) + 1:]
             is_home = True
 
+        components = path.split('/')
+
         # validate user input
         has_null = "\0" in path
         is_root = path.startswith("/") and not is_home
-        is_valid = (not has_null) and (not is_root)
+        is_parent_relative = ".." in components
+        is_valid = (not has_null) and (not is_root) and (not is_parent_relative)
 
         return is_valid
 
