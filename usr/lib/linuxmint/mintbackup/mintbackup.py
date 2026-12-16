@@ -503,7 +503,7 @@ class MintBackup:
                 self.builder.get_object("button_forward").hide()
             self.notebook.set_current_page(sel)
 
-    def get_expanded_paths(self, wildcard):
+    def get_expanded_paths(self, wildcard) -> tuple[str, list[str], list[str]]:
         home_dir = self.home_directory
         # remove home
         if wildcard.startswith("~/"):
@@ -517,36 +517,36 @@ class MintBackup:
 
         # match wildcards
         structure = wildcard.split("/")
-        scan_directories = [home_dir]
-        stored_directories = []
-        stored_files = []
-        # completions = []
+        scan_directories = {home_dir}
+        stored_directories = set()
+        stored_files = set()
+        # completions = set()
         depth = 0
         # this loop builds the wildcard files upwards, selecting the next entries to scan from the previous iteration
         while depth < len(structure):
-            stored_files = []
+            stored_files = set()
             parent_pattern = "/".join(structure[:depth])
             if depth > 0:
                 parent_pattern += "/"
             pattern = structure[depth]
             for path in scan_directories:
                 try:
-                    entries = list(os.scandir(path))
+                    entries = set(os.scandir(path))
                 except OSError as e:
                     print(e)
                     continue
 
                 # matches files in `path` with patterns of the same depth
-                filtered = fnmatch.filter(map(lambda entry: entry.name, entries), pattern)
+                filtered: set[str] = set(fnmatch.filter(map(lambda entry: entry.name, entries), pattern))
                 # same as above, but matches all entries which starts with a matching sequence of the pattern
                 # filtered_completions = fnmatch.filter(map(lambda entry: entry.name, entries), pattern + "*" if pattern[-1] != "*" else pattern + "/*")
 
                 # insert file/pattern prefixes
                 # completions = [parent_pattern + entry.name for entry in entries if entry.is_dir() and entry.name in filtered_completions]
-                stored_directories.extend([entry.path for entry in entries if entry.is_dir() and entry.name in filtered])
-                stored_files.extend([entry.path for entry in entries if entry.is_file() and entry.name in filtered])
+                stored_directories |= {entry.path for entry in entries if entry.is_dir() and entry.name in filtered}
+                stored_files |= {entry.path for entry in entries if entry.is_file() and entry.name in filtered}
             scan_directories.clear()
-            scan_directories.extend(stored_directories)
+            scan_directories |= stored_directories
             stored_directories.clear()
             depth += 1
 
@@ -554,7 +554,7 @@ class MintBackup:
         # if anyone wants to attempt this, code to generate completions is commented out above
         wildcard = os.path.join(self.home_directory, wildcard)
 
-        return wildcard, scan_directories, stored_files
+        return wildcard, list(scan_directories), list(stored_files)
 
     def wildcard_is_valid(self, path):
         home_dir = self.home_directory
