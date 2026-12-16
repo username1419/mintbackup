@@ -579,6 +579,7 @@ class MintBackup:
             paths = self.get_expanded_paths(entry_path)
             if paths is None:
                 widget.get_style_context().add_class("error")
+                treeview.get_model().clear()
                 return
             widget.get_style_context().remove_class("error")
             wildcard, directories, files = paths
