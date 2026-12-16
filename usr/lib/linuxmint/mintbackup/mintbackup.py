@@ -574,8 +574,8 @@ class MintBackup:
 
         return is_valid
 
-    def try_add_wildcard_to_treeview(self, widget, treeview, entry, submit_button, expanded):
-        if expanded:
+    def try_add_wildcard_to_treeview(self, widget, treeview, entry, submit_button, is_entry):
+        if is_entry:
             home_dir = self.home_directory
             entry_path = widget.get_text()
             paths = self.get_expanded_paths(entry_path)
@@ -608,9 +608,9 @@ class MintBackup:
             entry_path = entry.get_text()
             paths = self.get_expanded_paths(entry_path)
             if paths is None or entry_path == "":
-                widget.get_style_context().add_class("error")
+                entry.get_style_context().add_class("error")
                 return
-            widget.get_style_context().remove_class("error")
+            entry.get_style_context().remove_class("error")
             wildcard, directories, files = paths
             
             is_confirm = widget.get_label() == _("Confirm?")
