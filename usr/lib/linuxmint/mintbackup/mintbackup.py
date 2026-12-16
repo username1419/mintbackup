@@ -644,7 +644,7 @@ class MintBackup:
             self.builder.get_object("label_wildcard_exclude").show()
             self.builder.get_object("label_wildcard_include").hide()
         elif mode == "include":
-            self.builder.get_object("titlebar_wildcard").set_title(("Include wildcard"))
+            self.builder.get_object("titlebar_wildcard").set_title(_("Include wildcard"))
             self.builder.get_object("label_wildcard_exclude").hide()
             self.builder.get_object("label_wildcard_include").show()
         else:
